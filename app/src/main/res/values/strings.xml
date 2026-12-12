@@ -1,0 +1,16 @@
+<resources>
+    <string name="app_name">RentaFácil</string>
+    <string name="nav_home">Inicio</string>
+    <string name="nav_properties">Propiedades</string>
+    <string name="nav_tenants">Inquilinos</string>
+    <string name="nav_payments">Cobros</string>
+    <string name="nav_expenses">Gastos</string>
+    <string name="action_collect">Cobrar</string>
+    <string name="action_sign_in_google">Continuar con Google</string>
+    <string name="action_help">Ayuda</string>
+    <string name="action_account">Mi cuenta</string>
+    <string name="notification_channel_due_soon_name">Cobros por vencer</string>
+    <string name="notification_channel_due_soon_desc">Recordatorios anticipados antes de la fecha de corte de tus inquilinos.</string>
+    <string name="notification_channel_overdue_name">Cobros vencidos</string>
+    <string name="notification_channel_overdue_desc">Alertas prioritarias sobre arriendos atrasados con saldo pendiente.</string>
+</resources>

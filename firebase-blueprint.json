@@ -1,0 +1,217 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Root owner document storing onboarding status and verified owner identity.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "description": "Firebase Auth UID of the owner." },
+        "email": { "type": "string", "description": "Verified owner email (josegullqui27@gmail.com)." },
+        "displayName": { "type": "string", "description": "Optional owner display name." },
+        "onboardingCompleted": { "type": "boolean", "description": "Whether the owner has completed first-launch setup." },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp written via FieldValue.serverTimestamp()." },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp written via FieldValue.serverTimestamp()." }
+      },
+      "required": ["userId", "email", "onboardingCompleted", "createdAt", "updatedAt"]
+    },
+    "Property": {
+      "title": "Property",
+      "description": "Real estate property managed by the owner.",
+      "type": "object",
+      "properties": {
+        "name": { "type": "string", "description": "Property name." },
+        "address": { "type": "string", "description": "Street address." },
+        "city": { "type": "string", "description": "City." },
+        "propertyType": {
+          "type": "string",
+          "enum": ["EDIFICIO_DEPARTAMENTOS", "CASA_GRANDE_COMPARTIDA", "CONJUNTO_SUITES"],
+          "description": "Property classification."
+        },
+        "targetMarginPercent": { "type": "integer", "description": "Target net margin percentage (0-100)." },
+        "notes": { "type": "string", "description": "Optional operational notes." },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp." },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp." }
+      },
+      "required": ["name", "address", "city", "propertyType", "targetMarginPercent", "createdAt", "updatedAt"]
+    },
+    "PropertyUnit": {
+      "title": "PropertyUnit",
+      "description": "Rentable unit or floor belonging to a property.",
+      "type": "object",
+      "properties": {
+        "propertyId": { "type": "string", "description": "Parent property document ID." },
+        "code": { "type": "string", "description": "Unit identifier code (e.g., 101, 2A)." },
+        "floor": { "type": "string", "description": "Floor level label." },
+        "unitType": {
+          "type": "string",
+          "enum": ["DEPARTAMENTO_EXCLUSIVO", "SUITE_INDIVIDUAL", "ESTUDIO_AMOBLADO", "HABITACION_CON_BANO"],
+          "description": "Unit classification."
+        },
+        "suggestedRentCents": { "type": "integer", "description": "Suggested monthly rent in USD cents." },
+        "status": {
+          "type": "string",
+          "enum": ["OCUPADO", "DISPONIBLE", "MANTENIMIENTO"],
+          "description": "Current occupancy status."
+        },
+        "description": { "type": "string", "description": "Optional unit description." },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp." },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp." }
+      },
+      "required": ["propertyId", "code", "floor", "unitType", "suggestedRentCents", "status", "createdAt", "updatedAt"]
+    },
+    "Tenant": {
+      "title": "Tenant",
+      "description": "Tenant and rental contract record.",
+      "type": "object",
+      "properties": {
+        "fullName": { "type": "string", "description": "Tenant full name." },
+        "phone": { "type": "string", "description": "Tenant phone number." },
+        "occupationOrEmail": { "type": "string", "description": "Optional occupation or email." },
+        "referenceContact": { "type": "string", "description": "Optional family or reference contact name." },
+        "referencePhone": { "type": "string", "description": "Optional reference phone number." },
+        "propertyId": { "type": "string", "description": "Assigned property ID." },
+        "unitId": { "type": "string", "description": "Assigned unit ID." },
+        "billingFrequency": {
+          "type": "string",
+          "enum": ["MENSUAL", "QUINCENAL", "SEMANAL"],
+          "description": "Billing recurrence frequency."
+        },
+        "dueDay": { "type": "integer", "description": "Payment cutoff day of month (1-31)." },
+        "startDate": { "type": "string", "description": "Contract start date YYYY-MM-DD." },
+        "endDate": { "type": "string", "description": "Optional contract end date YYYY-MM-DD." },
+        "depositCents": { "type": "integer", "description": "Security deposit in USD cents." },
+        "depositStatus": {
+          "type": "string",
+          "enum": ["PENDIENTE", "RECIBIDO", "DEVUELTO", "APLICADO"],
+          "description": "Security deposit status."
+        },
+        "baseRentCents": { "type": "integer", "description": "Base monthly rent in USD cents." },
+        "extraChargesCents": { "type": "integer", "description": "Optional recurring extra charges in USD cents." },
+        "discountsCents": { "type": "integer", "description": "Optional recurring discounts in USD cents." },
+        "contractStatus": {
+          "type": "string",
+          "enum": ["ACTIVO", "FINALIZADO"],
+          "description": "Whether the lease is active or ended."
+        },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp." },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp." }
+      },
+      "required": [
+        "fullName",
+        "phone",
+        "propertyId",
+        "unitId",
+        "billingFrequency",
+        "dueDay",
+        "startDate",
+        "depositCents",
+        "depositStatus",
+        "baseRentCents",
+        "extraChargesCents",
+        "discountsCents",
+        "contractStatus",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "Payment": {
+      "title": "Payment",
+      "description": "Monthly rent collection receipt with formula breakdown and folio.",
+      "type": "object",
+      "properties": {
+        "period": { "type": "string", "description": "Billing period YYYY-MM." },
+        "tenantId": { "type": "string", "description": "Tenant ID." },
+        "propertyId": { "type": "string", "description": "Property ID." },
+        "unitId": { "type": "string", "description": "Unit ID." },
+        "folio": { "type": "string", "description": "Automatic receipt folio (e.g., REC-202612-001)." },
+        "baseRentCents": { "type": "integer", "description": "Base rent in USD cents." },
+        "extraChargesCents": { "type": "integer", "description": "Optional extra charges in USD cents." },
+        "discountsCents": { "type": "integer", "description": "Optional discounts in USD cents." },
+        "totalDueCents": { "type": "integer", "description": "Computed total due in USD cents." },
+        "amountPaidCents": { "type": "integer", "description": "Amount collected so far in USD cents." },
+        "balanceDueCents": { "type": "integer", "description": "Remaining pending balance in USD cents." },
+        "paymentMethod": {
+          "type": "string",
+          "enum": ["TRANSFERENCIA_BANCARIA", "EFECTIVO", "DEPOSITO", "BILLETERA_DIGITAL"],
+          "description": "Payment method."
+        },
+        "referenceNumber": { "type": "string", "description": "Optional receipt/voucher reference number." },
+        "paymentDate": { "type": "string", "description": "Date payment was recorded YYYY-MM-DD." },
+        "dueDate": { "type": "string", "description": "Due date for this billing period YYYY-MM-DD." },
+        "manualNotes": { "type": "string", "description": "Optional manual owner notes, strictly separate from automatic overdue status." },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp." },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp." }
+      },
+      "required": [
+        "period",
+        "tenantId",
+        "propertyId",
+        "unitId",
+        "folio",
+        "baseRentCents",
+        "extraChargesCents",
+        "discountsCents",
+        "totalDueCents",
+        "amountPaidCents",
+        "balanceDueCents",
+        "paymentMethod",
+        "paymentDate",
+        "dueDate",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "Expense": {
+      "title": "Expense",
+      "description": "Monthly utility or service expense linked to a property.",
+      "type": "object",
+      "properties": {
+        "period": { "type": "string", "description": "Billing period YYYY-MM." },
+        "propertyId": { "type": "string", "description": "Property ID." },
+        "category": {
+          "type": "string",
+          "enum": ["LUZ_ELECTRICA", "AGUA_POTABLE", "INTERNET_FIBRA", "TELEFONO_FIJO", "GAS", "AREAS_COMUNES"],
+          "description": "Service expense category."
+        },
+        "amountCents": { "type": "integer", "description": "Expense amount in USD cents." },
+        "paymentDate": { "type": "string", "description": "Payment date YYYY-MM-DD." },
+        "meterReference": { "type": "string", "description": "Optional meter or service account reference." },
+        "paidBy": {
+          "type": "string",
+          "enum": ["PROPIETARIO", "COMPENSADO_INQUILINO"],
+          "description": "Who paid or reimbursed the expense."
+        },
+        "notes": { "type": "string", "description": "Optional expense notes." },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp." },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp." }
+      },
+      "required": ["period", "propertyId", "category", "amountCents", "paymentDate", "paidBy", "createdAt", "updatedAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Private owner profile document."
+    },
+    "/users/{userId}/properties/{propertyId}": {
+      "schema": { "$ref": "#/entities/Property" },
+      "description": "Owner properties subcollection."
+    },
+    "/users/{userId}/units/{unitId}": {
+      "schema": { "$ref": "#/entities/PropertyUnit" },
+      "description": "Units/floors belonging to owner properties."
+    },
+    "/users/{userId}/tenants/{tenantId}": {
+      "schema": { "$ref": "#/entities/Tenant" },
+      "description": "Tenants and active/ended contracts."
+    },
+    "/users/{userId}/payments/{paymentId}": {
+      "schema": { "$ref": "#/entities/Payment" },
+      "description": "Monthly rent collection records and receipts."
+    },
+    "/users/{userId}/expenses/{expenseId}": {
+      "schema": { "$ref": "#/entities/Expense" },
+      "description": "Monthly utility and service expenses."
+    }
+  }
+}

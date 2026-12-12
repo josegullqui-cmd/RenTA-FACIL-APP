@@ -1,0 +1,308 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // --- GLOBAL HARDENED HELPERS ---
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isPrivateOwnerEmail() {
+      return isSignedIn() &&
+             request.auth.token.email == 'josegullqui27@gmail.com' &&
+             request.auth.token.email_verified == true;
+    }
+
+    function isAuthorizedOwner(userId) {
+      return isPrivateOwnerEmail() && request.auth.uid == userId;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isValidCents(val) {
+      return val is int && val >= 0 && val <= 1000000000;
+    }
+
+    function isValidPeriod(val) {
+      return val is string && val.size() == 7 && val.matches('^[0-9]{4}-(0[1-9]|1[0-2])$');
+    }
+
+    function isValidDateString(val) {
+      return val is string && val.size() == 10 && val.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$');
+    }
+
+    function isValidTimestamp(val) {
+      return val is timestamp && val <= request.time;
+    }
+
+    // --- ENTITY VALIDATION BLUEPRINTS ---
+
+    function isValidUserProfile(data, userId) {
+      return data.keys().hasAll(['userId', 'email', 'onboardingCompleted', 'createdAt', 'updatedAt']) &&
+             data.keys().hasOnly(['userId', 'email', 'displayName', 'onboardingCompleted', 'createdAt', 'updatedAt']) &&
+             data.userId is string && data.userId == userId &&
+             data.email is string && data.email == 'josegullqui27@gmail.com' &&
+             (!('displayName' in data) || (data.displayName is string && data.displayName.size() <= 120)) &&
+             data.onboardingCompleted is bool &&
+             isValidTimestamp(data.createdAt) &&
+             isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidProperty(data) {
+      return data.keys().hasAll(['name', 'address', 'city', 'propertyType', 'targetMarginPercent', 'createdAt', 'updatedAt']) &&
+             data.keys().hasOnly(['name', 'address', 'city', 'propertyType', 'targetMarginPercent', 'notes', 'createdAt', 'updatedAt']) &&
+             data.name is string && data.name.size() >= 1 && data.name.size() <= 120 &&
+             data.address is string && data.address.size() >= 1 && data.address.size() <= 240 &&
+             data.city is string && data.city.size() >= 1 && data.city.size() <= 100 &&
+             data.propertyType in ['EDIFICIO_DEPARTAMENTOS', 'CASA_GRANDE_COMPARTIDA', 'CONJUNTO_SUITES'] &&
+             data.targetMarginPercent is int && data.targetMarginPercent >= 0 && data.targetMarginPercent <= 100 &&
+             (!('notes' in data) || (data.notes is string && data.notes.size() <= 1000)) &&
+             isValidTimestamp(data.createdAt) &&
+             isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidUnit(data) {
+      return data.keys().hasAll(['propertyId', 'code', 'floor', 'unitType', 'suggestedRentCents', 'status', 'createdAt', 'updatedAt']) &&
+             data.keys().hasOnly(['propertyId', 'code', 'floor', 'unitType', 'suggestedRentCents', 'status', 'description', 'createdAt', 'updatedAt']) &&
+             isValidId(data.propertyId) &&
+             data.code is string && data.code.size() >= 1 && data.code.size() <= 40 &&
+             data.floor is string && data.floor.size() >= 1 && data.floor.size() <= 40 &&
+             data.unitType in ['DEPARTAMENTO_EXCLUSIVO', 'SUITE_INDIVIDUAL', 'ESTUDIO_AMOBLADO', 'HABITACION_CON_BANO'] &&
+             isValidCents(data.suggestedRentCents) &&
+             data.status in ['OCUPADO', 'DISPONIBLE', 'MANTENIMIENTO'] &&
+             (!('description' in data) || (data.description is string && data.description.size() <= 600)) &&
+             isValidTimestamp(data.createdAt) &&
+             isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidTenant(data) {
+      return data.keys().hasAll([
+               'fullName', 'phone', 'propertyId', 'unitId', 'billingFrequency',
+               'dueDay', 'startDate', 'depositCents', 'depositStatus',
+               'baseRentCents', 'extraChargesCents', 'discountsCents',
+               'contractStatus', 'createdAt', 'updatedAt'
+             ]) &&
+             data.keys().hasOnly([
+               'fullName', 'phone', 'occupationOrEmail', 'referenceContact', 'referencePhone',
+               'propertyId', 'unitId', 'billingFrequency', 'dueDay', 'startDate', 'endDate',
+               'depositCents', 'depositStatus', 'baseRentCents', 'extraChargesCents',
+               'discountsCents', 'contractStatus', 'createdAt', 'updatedAt'
+             ]) &&
+             data.fullName is string && data.fullName.size() >= 1 && data.fullName.size() <= 120 &&
+             data.phone is string && data.phone.size() >= 5 && data.phone.size() <= 30 &&
+             (!('occupationOrEmail' in data) || (data.occupationOrEmail is string && data.occupationOrEmail.size() <= 160)) &&
+             (!('referenceContact' in data) || (data.referenceContact is string && data.referenceContact.size() <= 160)) &&
+             (!('referencePhone' in data) || (data.referencePhone is string && data.referencePhone.size() <= 30)) &&
+             isValidId(data.propertyId) &&
+             isValidId(data.unitId) &&
+             data.billingFrequency in ['MENSUAL', 'QUINCENAL', 'SEMANAL'] &&
+             data.dueDay is int && data.dueDay >= 1 && data.dueDay <= 31 &&
+             isValidDateString(data.startDate) &&
+             (!('endDate' in data) || data.endDate == '' || isValidDateString(data.endDate)) &&
+             isValidCents(data.depositCents) &&
+             data.depositStatus in ['PENDIENTE', 'RECIBIDO', 'DEVUELTO', 'APLICADO'] &&
+             isValidCents(data.baseRentCents) &&
+             isValidCents(data.extraChargesCents) &&
+             isValidCents(data.discountsCents) &&
+             data.contractStatus in ['ACTIVO', 'FINALIZADO'] &&
+             isValidTimestamp(data.createdAt) &&
+             isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidPayment(data) {
+      return data.keys().hasAll([
+               'period', 'tenantId', 'propertyId', 'unitId', 'folio',
+               'baseRentCents', 'extraChargesCents', 'discountsCents',
+               'totalDueCents', 'amountPaidCents', 'balanceDueCents',
+               'paymentMethod', 'paymentDate', 'dueDate', 'createdAt', 'updatedAt'
+             ]) &&
+             data.keys().hasOnly([
+               'period', 'tenantId', 'propertyId', 'unitId', 'folio',
+               'baseRentCents', 'extraChargesCents', 'discountsCents',
+               'totalDueCents', 'amountPaidCents', 'balanceDueCents',
+               'paymentMethod', 'referenceNumber', 'paymentDate', 'dueDate',
+               'manualNotes', 'createdAt', 'updatedAt'
+             ]) &&
+             isValidPeriod(data.period) &&
+             isValidId(data.tenantId) &&
+             isValidId(data.propertyId) &&
+             isValidId(data.unitId) &&
+             data.folio is string && data.folio.size() >= 3 && data.folio.size() <= 40 &&
+             isValidCents(data.baseRentCents) &&
+             isValidCents(data.extraChargesCents) &&
+             isValidCents(data.discountsCents) &&
+             isValidCents(data.totalDueCents) &&
+             isValidCents(data.amountPaidCents) &&
+             isValidCents(data.balanceDueCents) &&
+             data.paymentMethod in ['TRANSFERENCIA_BANCARIA', 'EFECTIVO', 'DEPOSITO', 'BILLETERA_DIGITAL'] &&
+             (!('referenceNumber' in data) || (data.referenceNumber is string && data.referenceNumber.size() <= 120)) &&
+             isValidDateString(data.paymentDate) &&
+             isValidDateString(data.dueDate) &&
+             (!('manualNotes' in data) || (data.manualNotes is string && data.manualNotes.size() <= 800)) &&
+             isValidTimestamp(data.createdAt) &&
+             isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidExpense(data) {
+      return data.keys().hasAll(['period', 'propertyId', 'category', 'amountCents', 'paymentDate', 'paidBy', 'createdAt', 'updatedAt']) &&
+             data.keys().hasOnly(['period', 'propertyId', 'category', 'amountCents', 'paymentDate', 'meterReference', 'paidBy', 'notes', 'createdAt', 'updatedAt']) &&
+             isValidPeriod(data.period) &&
+             isValidId(data.propertyId) &&
+             data.category in ['LUZ_ELECTRICA', 'AGUA_POTABLE', 'INTERNET_FIBRA', 'TELEFONO_FIJO', 'GAS', 'AREAS_COMUNES'] &&
+             isValidCents(data.amountCents) &&
+             isValidDateString(data.paymentDate) &&
+             (!('meterReference' in data) || (data.meterReference is string && data.meterReference.size() <= 120)) &&
+             data.paidBy in ['PROPIETARIO', 'COMPENSADO_INQUILINO'] &&
+             (!('notes' in data) || (data.notes is string && data.notes.size() <= 800)) &&
+             isValidTimestamp(data.createdAt) &&
+             isValidTimestamp(data.updatedAt);
+    }
+
+    // --- OWNER ROOT DOCUMENT & SUBCOLLECTIONS ---
+
+    match /users/{userId} {
+      allow get: if isAuthorizedOwner(userId) && isValidId(userId);
+      allow list: if false;
+
+      allow create: if isAuthorizedOwner(userId) &&
+                       isValidId(userId) &&
+                       isValidUserProfile(incoming(), userId);
+
+      allow update: if isAuthorizedOwner(userId) &&
+                       isValidId(userId) &&
+                       isValidUserProfile(incoming(), userId) &&
+                       incoming().userId == existing().userId &&
+                       incoming().email == existing().email &&
+                       incoming().createdAt == existing().createdAt &&
+                       incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'onboardingCompleted', 'updatedAt']);
+
+      allow delete: if isAuthorizedOwner(userId) && isValidId(userId);
+
+      match /properties/{propertyId} {
+        allow get: if isAuthorizedOwner(userId) && isValidId(propertyId);
+        allow list: if isAuthorizedOwner(userId);
+
+        allow create: if isAuthorizedOwner(userId) &&
+                         isValidId(propertyId) &&
+                         isValidProperty(incoming());
+
+        allow update: if isAuthorizedOwner(userId) &&
+                         isValidId(propertyId) &&
+                         isValidProperty(incoming()) &&
+                         incoming().createdAt == existing().createdAt &&
+                         incoming().diff(existing()).affectedKeys().hasOnly([
+                           'name', 'address', 'city', 'propertyType', 'targetMarginPercent', 'notes', 'updatedAt'
+                         ]);
+
+        allow delete: if isAuthorizedOwner(userId) && isValidId(propertyId);
+      }
+
+      match /units/{unitId} {
+        allow get: if isAuthorizedOwner(userId) && isValidId(unitId);
+        allow list: if isAuthorizedOwner(userId);
+
+        allow create: if isAuthorizedOwner(userId) &&
+                         isValidId(unitId) &&
+                         isValidUnit(incoming()) &&
+                         existsAfter(/databases/$(database)/documents/users/$(userId)/properties/$(incoming().propertyId));
+
+        allow update: if isAuthorizedOwner(userId) &&
+                         isValidId(unitId) &&
+                         isValidUnit(incoming()) &&
+                         incoming().propertyId == existing().propertyId &&
+                         incoming().createdAt == existing().createdAt &&
+                         incoming().diff(existing()).affectedKeys().hasOnly([
+                           'code', 'floor', 'unitType', 'suggestedRentCents', 'status', 'description', 'updatedAt'
+                         ]);
+
+        allow delete: if isAuthorizedOwner(userId) && isValidId(unitId);
+      }
+
+      match /tenants/{tenantId} {
+        allow get: if isAuthorizedOwner(userId) && isValidId(tenantId);
+        allow list: if isAuthorizedOwner(userId);
+
+        allow create: if isAuthorizedOwner(userId) &&
+                         isValidId(tenantId) &&
+                         isValidTenant(incoming()) &&
+                         existsAfter(/databases/$(database)/documents/users/$(userId)/properties/$(incoming().propertyId)) &&
+                         existsAfter(/databases/$(database)/documents/users/$(userId)/units/$(incoming().unitId));
+
+        allow update: if isAuthorizedOwner(userId) &&
+                         isValidId(tenantId) &&
+                         isValidTenant(incoming()) &&
+                         incoming().createdAt == existing().createdAt &&
+                         incoming().diff(existing()).affectedKeys().hasOnly([
+                           'fullName', 'phone', 'occupationOrEmail', 'referenceContact', 'referencePhone',
+                           'propertyId', 'unitId', 'billingFrequency', 'dueDay', 'startDate', 'endDate',
+                           'depositCents', 'depositStatus', 'baseRentCents', 'extraChargesCents',
+                           'discountsCents', 'contractStatus', 'updatedAt'
+                         ]);
+
+        allow delete: if isAuthorizedOwner(userId) && isValidId(tenantId);
+      }
+
+      match /payments/{paymentId} {
+        allow get: if isAuthorizedOwner(userId) && isValidId(paymentId);
+        allow list: if isAuthorizedOwner(userId);
+
+        allow create: if isAuthorizedOwner(userId) &&
+                         isValidId(paymentId) &&
+                         isValidPayment(incoming()) &&
+                         existsAfter(/databases/$(database)/documents/users/$(userId)/tenants/$(incoming().tenantId));
+
+        allow update: if isAuthorizedOwner(userId) &&
+                         isValidId(paymentId) &&
+                         isValidPayment(incoming()) &&
+                         incoming().tenantId == existing().tenantId &&
+                         incoming().folio == existing().folio &&
+                         incoming().createdAt == existing().createdAt &&
+                         incoming().diff(existing()).affectedKeys().hasOnly([
+                           'period', 'propertyId', 'unitId', 'baseRentCents', 'extraChargesCents',
+                           'discountsCents', 'totalDueCents', 'amountPaidCents', 'balanceDueCents',
+                           'paymentMethod', 'referenceNumber', 'paymentDate', 'dueDate',
+                           'manualNotes', 'updatedAt'
+                         ]);
+
+        allow delete: if isAuthorizedOwner(userId) && isValidId(paymentId);
+      }
+
+      match /expenses/{expenseId} {
+        allow get: if isAuthorizedOwner(userId) && isValidId(expenseId);
+        allow list: if isAuthorizedOwner(userId);
+
+        allow create: if isAuthorizedOwner(userId) &&
+                         isValidId(expenseId) &&
+                         isValidExpense(incoming()) &&
+                         existsAfter(/databases/$(database)/documents/users/$(userId)/properties/$(incoming().propertyId));
+
+        allow update: if isAuthorizedOwner(userId) &&
+                         isValidId(expenseId) &&
+                         isValidExpense(incoming()) &&
+                         incoming().createdAt == existing().createdAt &&
+                         incoming().diff(existing()).affectedKeys().hasOnly([
+                           'period', 'propertyId', 'category', 'amountCents', 'paymentDate',
+                           'meterReference', 'paidBy', 'notes', 'updatedAt'
+                         ]);
+
+        allow delete: if isAuthorizedOwner(userId) && isValidId(expenseId);
+      }
+    }
+  }
+}

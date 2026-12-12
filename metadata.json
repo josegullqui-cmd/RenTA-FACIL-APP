@@ -1,0 +1,6 @@
+{
+  "name": "RentaFácil",
+  "description": "Gestión personal privada de propiedades, unidades, inquilinos, cobros mensuales y gastos de servicios con respaldo offline en la nube.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
